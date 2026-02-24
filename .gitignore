@@ -1,0 +1,22 @@
+# Logs
+*.log
+logs/
+
+# Dados operacionais (não são código)
+arquivos/links_download/download_rejeitado.txt
+arquivos/links_download/download_sucesso.txt
+arquivos/links_download/links.csv
+
+# Áudios temporários
+tmp/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# Credenciais / cookies
+cookies.txt
+*.pem
+*.key

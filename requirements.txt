@@ -1,0 +1,19 @@
+# ============================================================
+# Dependencias Python - katube-2026-downloader
+# ============================================================
+
+# Downloader de audio/video do YouTube
+# Sem versao pinada para garantir sempre a versao mais recente
+yt-dlp
+
+# ============================================================
+# Dependencia de sistema (nao gerenciada pelo pip)
+# ============================================================
+# ffmpeg - obrigatorio para conversao de audio (flac, mp3, wav, etc.)
+# Instalar via apt:
+#   sudo apt install ffmpeg
+#
+# rsync - obrigatorio para transferencia dos arquivos para o servidor
+# Geralmente ja instalado no Ubuntu. Verificar com: rsync --version
+# Instalar via apt se necessario:
+#   sudo apt install rsync
