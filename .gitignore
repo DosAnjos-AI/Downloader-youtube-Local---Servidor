@@ -6,9 +6,9 @@ logs/
 arquivos/links_download/download_rejeitado.txt
 arquivos/links_download/download_sucesso.txt
 arquivos/links_download/links.csv
-
+tmp/*
 # Áudios temporários
-tmp/
+tmp/*
 
 # Python
 __pycache__/

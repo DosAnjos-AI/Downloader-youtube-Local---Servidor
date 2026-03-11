@@ -122,7 +122,7 @@ DOWNLOADER = {
         # 'browser'  = extrai cookies automaticamente do navegador (recomendado)
         # 'arquivo'  = usa arquivo cookies.txt na raiz do projeto (manual)
         # 'nenhum'   = sem cookies (maior chance de bloqueio)
-        'modo': 'browser',
+        'modo': 'nenhum',
 
         # Ordem de tentativa dos navegadores (usado apenas se modo='browser')
         # Suportados pelo yt-dlp no Linux: firefox, chrome, chromium, brave, opera
@@ -137,13 +137,13 @@ DOWNLOADER = {
         # Aplicado apenas apos downloads efetivos (nao em videos ja existentes)
         'entre_links_csv': {
             'minimo_segundos': 8,
-            'maximo_segundos': 30,
+            'maximo_segundos': 20,
         },
 
         # Delay entre videos dentro de playlists/canais
         'entre_videos_playlist': {
             'minimo_segundos': 3,
-            'maximo_segundos': 20,
+            'maximo_segundos': 15,
         },
     },
 
@@ -181,8 +181,13 @@ TRANSFER = {
     # Nenhuma credencial deve ser colocada aqui
     'ssh_host': 'katube-aws',
 
-    # Caminho de destino no servidor remoto
-    'destino_remoto': '/home/ubuntu/katube-2026-downloader/arquivos/audios',
+    # Caminho de destino no servidor remoto (onde os audios serao salvos)
+    'destino_remoto': '/home/ubuntu/audios_novos_katube/downloader2',
+
+    # Caminho da pasta no servidor onde ficam os JSONs de controle
+    # O sistema verifica se {video_id}.json existe nesta pasta antes de baixar
+    # Nao ha subpastas - verificacao direta na pasta informada
+    'pasta_verificacao_json': '/home/ubuntu/katube2026/dataset/historico_dataset',
 
     # Pasta temporaria local onde os audios ficam antes da transferencia
     # Relativo a PROJECT_ROOT

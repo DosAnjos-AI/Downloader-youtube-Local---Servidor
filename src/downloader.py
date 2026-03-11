@@ -146,12 +146,16 @@ def validar_cookies() -> bool:
     url_teste = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
     opts = get_ydl_opts(apenas_info=True)
     opts['ignoreerrors'] = True
+    # skip_download e extract_flat evitam erro de formato durante validacao
+    opts['skip_download'] = True
+    opts['extract_flat'] = True
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url_teste, download=False)
-            if info:
-                logging.info("Cookies validos.")
+            # basta retornar titulo: confirma que o YouTube respondeu normalmente
+            if info and info.get('title'):
+                logging.info(f"Cookies validos. Titulo obtido: '{info['title']}'")
                 return True
             else:
                 logging.warning("Cookies possivelmente invalidos.")
@@ -273,6 +277,29 @@ def is_playlist_ou_canal(url: str) -> bool:
     return any(ind in url.lower() for ind in indicadores)
 
 
+def normalizar_url_canal(url: str) -> str:
+    """
+    Para URLs de canal (/@, /channel/, /c/, /user/), garante que aponta
+    para a aba /videos. Sem isso o yt-dlp retorna apenas videos em destaque.
+    URLs de playlist ou video individual nao sao alteradas.
+    """
+    url_lower = url.lower().rstrip('/')
+    indicadores_canal = ['/channel/', '/c/', '/@', '/user/']
+    is_canal = any(ind in url_lower for ind in indicadores_canal)
+
+    if not is_canal:
+        return url
+
+    # ja aponta para uma aba especifica: nao altera
+    abas = ['/videos', '/shorts', '/streams', '/playlists', '/podcasts']
+    if any(aba in url_lower for aba in abas):
+        return url
+
+    url_normalizada = url.rstrip('/') + '/videos'
+    logging.info(f"URL do canal normalizada para aba /videos: {url_normalizada}")
+    return url_normalizada
+
+
 # ============================================================================
 # MANIPULACAO DE CSV
 # ============================================================================
@@ -342,10 +369,16 @@ def registrar_rejeitado(url: str, motivo: str = "") -> None:
 def extrair_info_video(url: str, indice_navegador: int = 0) -> Optional[Dict]:
     """
     Extrai informacoes do video sem baixar.
+    Para canais e playlists, usa extract_flat para evitar resolucao de
+    formatos de cada video (evita erro 'Requested format is not available').
     indice_navegador permite fallback entre navegadores em caso de bot detection.
     """
     opts = get_ydl_opts(apenas_info=True, indice_navegador=indice_navegador)
     opts['ignoreerrors'] = False
+
+    # extract_flat: lista entries sem processar cada video individualmente
+    # necessario para canais e playlists; para videos individuais e ignorado
+    opts['extract_flat'] = 'in_playlist'
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -732,29 +765,30 @@ def transferir_para_servidor(pasta_video: Path) -> bool:
 
 def verificar_existencia_no_servidor(video_id: str) -> bool:
     """
-    Verifica se a pasta do video ja existe no servidor remoto via SSH.
+    Verifica se o arquivo {video_id}.json ja existe na pasta de verificacao
+    configurada no servidor remoto via SSH.
     Retorna True se ja existir, False caso contrario.
     """
     if not TRANSFER['ativo']:
         return False
 
     ssh_host = TRANSFER['ssh_host']
-    destino = TRANSFER['destino_remoto']
-    pasta_remota = f"{destino}/{video_id}"
+    pasta_json = TRANSFER['pasta_verificacao_json']
+    arquivo_remoto = f"{pasta_json}/{video_id}.json"
 
     try:
         resultado = subprocess.run(
-            ['ssh', ssh_host, f'test -d "{pasta_remota}" && echo exists || echo not_found'],
+            ['ssh', ssh_host, f'test -f "{arquivo_remoto}" && echo exists || echo not_found'],
             capture_output=True,
             text=True,
             timeout=15,
         )
         existe = resultado.stdout.strip() == 'exists'
         if existe:
-            logging.info(f"Video {video_id} ja existe no servidor. Pulando.")
+            logging.info(f"JSON de {video_id} encontrado no servidor. Pulando.")
         return existe
     except subprocess.TimeoutExpired:
-        logging.warning(f"Timeout ao verificar existencia de {video_id} no servidor. Prosseguindo com download.")
+        logging.warning(f"Timeout ao verificar {video_id}.json no servidor. Prosseguindo com download.")
         return False
     except Exception as e:
         logging.warning(f"Erro ao verificar servidor para {video_id}: {e}. Prosseguindo com download.")
@@ -923,7 +957,10 @@ def executar_downloads() -> None:
                     if verificar_existencia_no_servidor(video_id):
                         continue
 
-            info = extrair_info_video(url)
+            # Normaliza URL de canal para apontar para aba /videos
+            url_processada = normalizar_url_canal(url)
+
+            info = extrair_info_video(url_processada)
             if not info:
                 logging.error("Falha ao extrair informacoes do link.")
                 registrar_rejeitado(url, "Erro ao extrair informacoes")
